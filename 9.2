@@ -1,0 +1,114 @@
+import jakarta.persistence.*;
+import org.hibernate.*;
+import org.hibernate.cfg.Configuration;
+import java.util.List;
+
+@Entity
+@Table(name = "students")
+class Student {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int id;
+    @Column(name = "name")
+    private String name;
+    @Column(name = "email")
+    private String email;
+    @Column(name = "course")
+    private String course;
+
+    public int getId() {
+        return id;
+    }
+    public void setId(int id) {
+        this.id = id;
+    }
+    public String getName() {
+        return name;
+    }
+    public void setName(String name) {
+        this.name = name;
+    }
+    public String getEmail() {
+        return email;
+    }
+    public void setEmail(String email) {
+        this.email = email;
+    }
+    public String getCourse() {
+        return course;
+    }
+    public void setCourse(String course) {
+        this.course = course;
+    }
+}
+
+class StudentDAO {
+    private SessionFactory factory;
+    public StudentDAO() {
+        factory = new Configuration().configure("hibernate.cfg.xml").buildSessionFactory();
+    }
+
+    public void addStudent(Student s) {
+        Session session = factory.openSession();
+        Transaction tx = session.beginTransaction();
+        session.save(s);
+        tx.commit();
+        session.close();
+    }
+
+    public Student getStudent(int id) {
+        Session session = factory.openSession();
+        Student s = session.get(Student.class, id);
+        session.close();
+        return s;
+    }
+
+    public List<Student> getAllStudents() {
+        Session session = factory.openSession();
+        List<Student> list = session.createQuery("from Student", Student.class).list();
+        session.close();
+        return list;
+    }
+
+    public void updateStudent(Student s) {
+        Session session = factory.openSession();
+        Transaction tx = session.beginTransaction();
+        session.update(s);
+        tx.commit();
+        session.close();
+    }
+
+    public void deleteStudent(int id) {
+        Session session = factory.openSession();
+        Transaction tx = session.beginTransaction();
+        Student s = session.get(Student.class, id);
+        if (s != null) session.delete(s);
+        tx.commit();
+        session.close();
+    }
+}
+
+public class MainApp {
+    public static void main(String[] args) {
+        StudentDAO dao = new StudentDAO();
+
+        Student s1 = new Student();
+        s1.setName("John");
+        s1.setEmail("john@example.com");
+        s1.setCourse("Java");
+        dao.addStudent(s1);
+
+        Student s2 = dao.getStudent(1);
+        System.out.println("Fetched: " + s2.getName());
+
+        List<Student> list = dao.getAllStudents();
+        for (Student s : list) {
+            System.out.println(s.getId() + " " + s.getName() + " " + s.getEmail() + " " + s.getCourse());
+        }
+
+        s2.setCourse("Spring Boot");
+        dao.updateStudent(s2);
+
+        dao.deleteStudent(1);
+    }
+}
